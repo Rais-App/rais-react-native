@@ -20,6 +20,11 @@ npx expo install @rais-app/react-native
 
 or `npm install @rais-app/react-native` in a bare app that has [Expo modules installed](https://docs.expo.dev/bare/installing-expo-modules/). The SDK has native code: **it does not run in Expo Go**. Make a development build (`npx expo run:ios`, `npx expo run:android`, or EAS Build) after installing it. Without the native module `presentRaisCheckout` resolves with `{ status: "failed", error: { code: "notLinked" } }` instead of crashing.
 
+**From GitHub** (the published source, tag `1.1.0`; the npm and Maven packages are not published yet): `npm install github:Rais-App/rais-react-native#1.1.0`. The module wraps the native SDKs, so two native pieces come with it:
+
+- iOS: CocoaPods Trunk is closed to new releases, so add the iOS SDK to your Podfile from its repository: `pod 'Rais', :git => 'https://github.com/Rais-App/rais-ios.git', :tag => '1.1.0'`.
+- Android: the library `app.rais:rais-android:1.1.0` (https://github.com/Rais-App/rais-android, tag `1.1.0`) is built from its repository: add it to your Gradle build with `includeBuild` (see that README).
+
 ## Show the checkout
 
 ```tsx
