@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 group = 'app.rais.reactnative'
-version = '1.0.0'
+version = '1.1.0'
 
 def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
 apply from: expoModulesCorePlugin
@@ -26,7 +26,7 @@ android {
   namespace "app.rais.reactnative"
   defaultConfig {
     versionCode 1
-    versionName "1.0.0"
+    versionName "1.1.0"
   }
   lintOptions {
     abortOnError false
@@ -35,7 +35,7 @@ android {
 
 dependencies {
   // The Raïs Android SDK: the screen, the keyboard and the rules live there.
-  implementation "app.rais:rais-android:1.0.0"
+  implementation "app.rais:rais-android:1.1.0"
   // React Native's own font registry (the fonts an app registers with expo-font): every React Native app has this library
   implementation "com.facebook.react:react-android"
 }

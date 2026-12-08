@@ -2,6 +2,10 @@
 
 All notable changes to the Raïs React Native SDK. The SDK follows [semantic versioning](https://semver.org) and always requires the iOS and Android SDKs of the same major version (`Rais` pod, `app.rais:rais-android`). The checkout page itself is hosted by Raïs and improves without an SDK release.
 
+## 1.1.0 (2026-12-08)
+
+- "Send the code again" on the bank's code screen for a card whose issuer offers it (Edahabia): it comes with the iOS and Android SDKs (the screen is theirs); nothing to change in your code. Requires the iOS SDK `Rais ~> 1.1` and `app.rais:rais-android:1.1.0`.
+
 ## 1.0.0 (2026-11-14)
 
 First release.

@@ -16,7 +16,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.dependency 'Rais', '~> 1.0'   # the Raïs iOS SDK: the screen, the keyboard and the rules live there
+  s.dependency 'Rais', '~> 1.1'   # the Raïs iOS SDK: the screen, the keyboard and the rules live there
 
   s.source_files = '**/*.{h,m,swift}'
 end
