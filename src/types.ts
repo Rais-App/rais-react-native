@@ -64,7 +64,10 @@ export interface RaisCheckoutOptions {
   checkoutUrl: string;
   /** Colors, corner radius, font and light/dark mode. */
   appearance?: RaisAppearance;
-  /** The language of the page. `automatic` (the default) lets Raïs choose; the payer can still switch on the page. */
+  /**
+   * The language of the checkout. `automatic` (the default) follows the payment's language, else the device's; the SDK's own words follow
+   * the same language.
+   */
   language?: "automatic" | "en" | "fr" | "ar";
   /**
    * `native` (the default): the checkout is drawn by the SDK itself, from the payment's details, in your app's look. `web`: the hosted
@@ -72,8 +75,8 @@ export interface RaisCheckoutOptions {
    */
   style?: "native" | "web";
   /**
-   * The address (https) of your logo, shown at the head of the native checkout instead of the logo saved with your store. Optional:
-   * without it the store's own logo is shown, or its initial.
+   * The address (https) of your logo, shown at the head of the native checkout instead of the logo saved with your store. The checkout
+   * loads it itself and opens at once. Optional: without it, or when it cannot load, the store's own logo is shown, or its initial.
    */
   merchantLogoUrl?: string;
   /** iOS only: `fullScreen` (the default) or a `sheet`. */

@@ -2,7 +2,8 @@ import ExpoModulesCore
 import Rais
 import UIKit
 
-/// What JavaScript sends (see src/options.ts): flat, already validated.
+/// What JavaScript sends (see src/options.ts): flat, already validated. Every key of `NativeOptions`; a test of the package checks this
+/// list against `NativeOptions`.
 struct CheckoutOptions: Record {
     @Field var checkoutUrl: String = ""
     @Field var colorScheme: String = "automatic"
@@ -21,31 +22,46 @@ struct CheckoutOptions: Record {
 }
 
 public class RaisModule: Module {
+    /// The checkout on screen (one at a time, as on Android), so that `dismissCheckout` can close it. Weak: the SDK keeps a checkout alive
+    /// while it is on screen and lets it go when it ends, so this can never stay set after the end. Main thread only.
+    private weak var current: RaisCheckout?
+
     public func definition() -> ModuleDefinition {
         Name("Rais")
 
+        // On the main queue, as dismissCheckout below: both are queued there in the order JavaScript called them, so a dismiss that follows
+        // a present at once finds the checkout (it used to run first, from Expo's own queue, and was lost).
         AsyncFunction("presentCheckout") { (options: CheckoutOptions, promise: Promise) in
-            DispatchQueue.main.async {
-                guard let url = URL(string: options.checkoutUrl) else {
-                    promise.resolve(Self.failure("invalidUrl", "This is not a valid Raïs checkout address.", nil))
-                    return
-                }
-                guard let presenter = self.appContext?.utilities?.currentViewController() else {
-                    promise.resolve(Self.failure("cannotPresent", "There is no screen to present the checkout from.", nil))
-                    return
-                }
-                Task { @MainActor in
-                    var configuration = Self.configuration(from: options)
-                    // the merchant's logo is fetched before the checkout opens (a second at most: without it the store's own logo is shown)
-                    if let address = options.merchantLogoUrl, let logoURL = URL(string: address) {
-                        configuration.merchantLogo = await Self.image(at: logoURL)
-                    }
-                    RaisCheckout(checkoutURL: url, configuration: configuration)
-                        .present(from: presenter) { result in promise.resolve(Self.encode(result)) }
-                }
+            guard self.current == nil else {
+                promise.resolve(Self.failure("cannotPresent", "A checkout is already open.", nil))
+                return
             }
+            guard let presenter = self.appContext?.utilities?.currentViewController() else {
+                promise.resolve(Self.failure("cannotPresent", "There is no screen to present the checkout from.", nil))
+                return
+            }
+            // An address that is not a URL at all goes to the SDK as an address it refuses: the answer `invalidUrl` and its sentence
+            // are then the SDK's own, in the language of the configuration (the module used to answer in English by itself).
+            let url = URL(string: options.checkoutUrl) ?? Self.refusedAddress
+            let checkout = RaisCheckout(checkoutURL: url, configuration: Self.configuration(from: options))
+            self.current = checkout
+            // (a presentation UIKit refuses is answered cannotPresent by the SDK, so `current` empties again)
+            checkout.present(from: presenter) { result in
+                if self.current === checkout { self.current = nil }
+                promise.resolve(Self.encode(result))
+            }
+        }.runOnQueue(.main)
+
+        // Closes the open checkout as if the payer had pressed close; the promise of presentCheckout resolves with the outcome so far. A
+        // payment on its way is answered first (the SDK closes once it has its answer, and the promise resolves with that outcome); a
+        // checkout still appearing closes once it has appeared. Nothing open: nothing happens.
+        Function("dismissCheckout") {
+            DispatchQueue.main.async { self.current?.dismiss() }
         }
     }
+
+    /// Never a trusted checkout address: the SDK answers it with `invalidURL`.
+    private static let refusedAddress = URL(string: "about:blank")!
 
     // MARK: JavaScript → SDK
 
@@ -88,6 +104,8 @@ public class RaisModule: Module {
             }
         }
         configuration.style = options.style == "web" ? .web : .native
+        // loaded by the SDK itself (https only, without cookies), so the checkout opens at once; the store's own logo when it cannot load
+        configuration.merchantLogoURL = options.merchantLogoUrl.flatMap { URL(string: $0) }
         configuration.language = RaisCheckout.Language(rawValue: options.language) ?? .automatic
         configuration.presentationStyle = options.presentationStyle == "sheet" ? .sheet : .fullScreen
         configuration.showsCloseButton = options.showsCloseButton
@@ -97,15 +115,6 @@ public class RaisModule: Module {
     }
 
     // MARK: SDK → JavaScript
-
-    private static func image(at url: URL) async -> UIImage? {
-        guard url.scheme?.lowercased() == "https" else { return nil }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 1.5
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200, data.count < 2_000_000 else { return nil }
-        return UIImage(data: data)
-    }
 
     private static func failure(_ code: String, _ message: String, _ paymentId: String?) -> [String: Any] {
         var error: [String: Any] = ["code": code, "message": message]

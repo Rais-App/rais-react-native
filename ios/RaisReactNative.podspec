@@ -12,11 +12,11 @@ Pod::Spec.new do |s|
   s.homepage       = package['homepage']
   s.platforms      = { :ios => '15.0' }
   s.swift_version  = '5.9'
-  s.source         = { git: 'https://github.com/rais-app/rais-react-native.git' }
+  s.source         = { git: 'https://github.com/Rais-App/rais-react-native.git' }
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.dependency 'Rais', '~> 1.1'   # the Raïs iOS SDK: the screen, the keyboard and the rules live there
+  s.dependency 'Rais', '~> 1.2'   # the Raïs iOS SDK: the screen, the keyboard and the rules live there (1.2 for Configuration.merchantLogoURL)
 
   s.source_files = '**/*.{h,m,swift}'
 end

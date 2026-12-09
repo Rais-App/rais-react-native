@@ -3,6 +3,9 @@ package app.rais.reactnative
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import com.facebook.react.common.assets.ReactFontManager
 import app.rais.checkout.RaisCheckout
 import expo.modules.kotlin.Promise
@@ -11,7 +14,10 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 
-/** What JavaScript sends (see src/options.ts): flat, already validated. */
+/**
+ * What JavaScript sends (see src/options.ts): flat, already validated. Every key of `NativeOptions` but `presentationStyle`, which is
+ * iOS only (an Android checkout is always its own activity); a test of the package checks this list against `NativeOptions`.
+ */
 class CheckoutOptions : Record {
     @Field var checkoutUrl: String = ""
     @Field var colorScheme: String = "automatic"
@@ -30,7 +36,10 @@ class CheckoutOptions : Record {
 
 class RaisModule : Module() {
     /** The checkout is a screen of its own: its result arrives as an activity result, and there is one at a time. */
-    private var pending: Promise? = null
+    @Volatile private var pending: Promise? = null
+    /** A dismissCheckout is being tried again until the checkout's activity exists (main thread only). */
+    private var dismissing = false
+    private val main by lazy { Handler(Looper.getMainLooper()) }
 
     override fun definition() = ModuleDefinition {
         Name("Rais")
@@ -56,6 +65,38 @@ class RaisModule : Module() {
             pending = null
             promise.resolve(encode(RaisCheckout.parseResult(payload.resultCode, payload.data)))
         }
+
+        // Closes the open checkout as if the payer had pressed close; its activity result then resolves the promise of presentCheckout
+        // with the outcome so far (a payment on its way is answered first: the SDK closes once it has its answer). Nothing open: nothing
+        // happens.
+        Function("dismissCheckout") { dismissOnMainThread() }
+    }
+
+    /** The SDK's screen lives on the main thread; JavaScript calls from its own. Answers nothing to JavaScript (void). */
+    private fun dismissOnMainThread() {
+        main.post { dismissWhenOpen() }
+    }
+
+    /**
+     * On the main thread (the SDK's screen lives there; JavaScript calls from its own). Right after presentCheckout the checkout's activity
+     * does not exist yet (it starts a moment later) and `dismissCurrent` answers false: asked again every 100 ms while that same checkout is
+     * still on its way, for 5 s at most. `dismissCurrent(): Boolean` is new in the Android SDK 1.2.0.
+     */
+    private fun dismissWhenOpen() {
+        if (dismissing) return   // already being tried again
+        val target = pending
+        if (RaisCheckout.dismissCurrent() || target == null) return
+        dismissing = true
+        val since = SystemClock.uptimeMillis()
+        fun again() {
+            // (`pending === target`: never the next checkout, presented after this one ended)
+            if (RaisCheckout.dismissCurrent() || pending !== target || SystemClock.uptimeMillis() - since + RETRY_MILLIS > RETRY_FOR_MILLIS) {
+                dismissing = false
+                return
+            }
+            main.postDelayed({ again() }, RETRY_MILLIS)
+        }
+        main.postDelayed({ again() }, RETRY_MILLIS)
     }
 
     // JavaScript → SDK
@@ -63,7 +104,6 @@ class RaisModule : Module() {
     private fun configuration(options: CheckoutOptions): RaisCheckout.Configuration {
         val assets = appContext.reactContext?.assets
         val names = options.fonts
-        // the app's fonts by weight (registered with expo-font, or bundled): the name for this weight, else the nearest one given
         // the app's fonts by weight (registered with expo-font, or bundled): the name for this weight, else the nearest one given, drawn at
         // this weight. A name the app has not registered gives null, so the SDK's own typeface is used (React Native answers an unknown
         // name with the platform's default, which would lose every bold of the page).
@@ -156,5 +196,8 @@ class RaisModule : Module() {
 
     private companion object {
         const val REQUEST_CODE = 0x5241   // "RA"
+        /** A dismiss before the checkout's activity exists is tried again this often, for this long at most (as the Android SDK does). */
+        const val RETRY_MILLIS = 100L
+        const val RETRY_FOR_MILLIS = 5_000L
     }
 }

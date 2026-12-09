@@ -1,11 +1,12 @@
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useCallback, useRef, useState } from "react";
+import { dismissThrough, type Dismissable } from "./dismiss";
 import { toNativeOptions } from "./options";
 import type { RaisCheckoutOptions, RaisCheckoutResult } from "./types";
 
 export * from "./types";
 
-interface RaisNativeModule {
+interface RaisNativeModule extends Dismissable {
   presentCheckout(options: ReturnType<typeof toNativeOptions>): Promise<RaisCheckoutResult>;
 }
 
@@ -41,6 +42,19 @@ export async function presentRaisCheckout(options: RaisCheckoutOptions): Promise
     };
   }
   return native.presentCheckout(nativeOptions);
+}
+
+/**
+ * Closes the open checkout from code, as if the payer had pressed close (for example a push from your server that cancels the order).
+ * The promise of `presentRaisCheckout` then resolves with the outcome so far: a payment the payer saw succeed is still `completed`. While a
+ * payment is being submitted, the checkout closes as soon as that payment has its answer, and the promise resolves with that outcome
+ * (`completed` when it was paid). Called right after `presentRaisCheckout`, it closes the checkout as soon as it is on screen.
+ *
+ * Does nothing when no checkout is open, and nothing without the native module (Expo Go). On Android, React Native pauses JavaScript
+ * timers while the checkout's screen covers your app's: call it from an event your app receives, not from a `setTimeout`.
+ */
+export function dismissRaisCheckout(): void {
+  dismissThrough(native);
 }
 
 /** The same as `presentRaisCheckout`, with `isPresenting` for your Pay button (and one checkout at a time). */

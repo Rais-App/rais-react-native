@@ -1,8 +1,8 @@
 # Raïs for React Native and Expo
 
-The Raïs payment page, inside your React Native or Expo app: a native screen that shows the hosted checkout, takes the payer through card entry and 3-D Secure, and resolves with a typed result. Light and dark mode, an appearance you can customize, and a keyboard that never makes the page jump.
+The Raïs checkout, inside your React Native or Expo app, drawn natively by the Raïs iOS and Android SDKs: the payment and its details, the card fields (CIB and Edahabia), saved cards and the payer's Raïs balance, the bank's confirmation code, and the result with its receipt. Light and dark mode, English, French and Arabic, an appearance you can customize, and a typed result for your app.
 
-It is a thin Expo Module over the native [iOS](https://rais.app/sdk/ios) and [Android](https://rais.app/sdk/android) SDKs, so the keyboard handling and the security rules are the same ones, tested natively.
+It is a thin Expo Module over the native [iOS](https://github.com/Rais-App/rais-ios) and [Android](https://github.com/Rais-App/rais-android) SDKs, so the screen, the keyboard handling and the security rules are the same ones, tested natively.
 
 - React Native 0.73+ and Expo SDK 50+, iOS 15+, Android 7.0+ (API 24)
 - No Raïs key in your app
@@ -14,16 +14,23 @@ Your **server** creates the payment (`POST /payments` with your secret key) and 
 
 ## Install
 
+The SDK is published as source on GitHub, tag `1.2.0`. The npm package `@rais-app/react-native`, the Maven artifact `app.rais:rais-android` and a CocoaPods Trunk release of `Rais` are not published, so install all three pieces from GitHub:
+
 ```sh
-npx expo install @rais-app/react-native
+npm install github:Rais-App/rais-react-native#1.2.0
 ```
 
-or `npm install @rais-app/react-native` in a bare app that has [Expo modules installed](https://docs.expo.dev/bare/installing-expo-modules/). The SDK has native code: **it does not run in Expo Go**. Make a development build (`npx expo run:ios`, `npx expo run:android`, or EAS Build) after installing it. Without the native module `presentRaisCheckout` resolves with `{ status: "failed", error: { code: "notLinked" } }` instead of crashing.
+The module wraps the native SDKs, so two native pieces come with it:
 
-**From GitHub** (the published source, tag `1.1.0`; the npm and Maven packages are not published yet): `npm install github:Rais-App/rais-react-native#1.1.0`. The module wraps the native SDKs, so two native pieces come with it:
+- **iOS**: CocoaPods Trunk no longer takes new releases, so add the iOS SDK to your Podfile from its repository:
 
-- iOS: CocoaPods Trunk is closed to new releases, so add the iOS SDK to your Podfile from its repository: `pod 'Rais', :git => 'https://github.com/Rais-App/rais-ios.git', :tag => '1.1.0'`.
-- Android: the library `app.rais:rais-android:1.1.0` (https://github.com/Rais-App/rais-android, tag `1.1.0`) is built from its repository: add it to your Gradle build with `includeBuild` (see that README).
+  ```ruby
+  pod 'Rais', :git => 'https://github.com/Rais-App/rais-ios.git', :tag => '1.2.0'
+  ```
+
+- **Android**: the library `app.rais:rais-android:1.2.0` is built from its repository (<https://github.com/Rais-App/rais-android>, tag `1.2.0`): check it out next to your app and add it to your Gradle build with `includeBuild` (see that README), so that the dependency `app.rais:rais-android:1.2.0` of this module resolves to it.
+
+In a bare React Native app, [install Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) first. The SDK has native code: **it does not run in Expo Go**. Make a development build (`npx expo run:ios`, `npx expo run:android`, or EAS Build) after installing it. Without the native module `presentRaisCheckout` resolves with `{ status: "failed", error: { code: "notLinked" } }` instead of crashing.
 
 ## Show the checkout
 
@@ -68,6 +75,17 @@ const { present, isPresenting } = useRaisCheckout();
 <Button title="Pay" disabled={isPresenting} onPress={async () => { const result = await present({ checkoutUrl }); /* … */ }} />
 ```
 
+**Close it from code.** `dismissRaisCheckout()` closes the open checkout as if the payer had pressed close (for example when your server tells the app that the order was cancelled). The promise of `presentRaisCheckout` then resolves with the outcome so far: a payment the payer saw succeed is still `"completed"`. While a payment is being submitted (the payer's close button is off then too), the checkout closes as soon as that payment has its answer, and the promise resolves with that outcome: `"completed"` when it was paid. Called right after `presentRaisCheckout`, it closes the checkout as soon as it is on screen. With no checkout open, or without the native module, it does nothing.
+
+```tsx
+import { dismissRaisCheckout } from "@rais-app/react-native";
+
+orderEvents.once("cancelled", dismissRaisCheckout);   // a push or a socket message from your server
+const result = await presentRaisCheckout({ checkoutUrl });
+```
+
+On Android, React Native pauses JavaScript timers while another screen (the checkout) covers your app's, so a `setTimeout` started before the checkout opened fires only after it closed: call `dismissRaisCheckout()` from an event your app receives, as above.
+
 ## Customize it
 
 Everything is optional. What you leave out keeps Raïs' value, which already has a light and a dark palette.
@@ -92,7 +110,7 @@ await presentRaisCheckout({
 });
 ```
 
-**The checkout is native.** By default the SDK draws the checkout itself, from the payment's details: your colors and fonts, the keyboard handled natively, saved cards and the Raïs balance when the payer has them, the bank's code screen and the receipt. It falls back to the hosted page by itself for anything it cannot draw. `style: "web"` always shows the hosted page.
+**The checkout is native.** By default the SDK draws the checkout itself, from the payment's details: your colors and fonts, the keyboard handled natively, saved cards and the Raïs balance when the payer has them (a payment that can only be paid from a Raïs balance shows no card form), the bank's code screen and the receipt. It falls back to the hosted page by itself for anything it cannot draw. `style: "web"` always shows the hosted page.
 
 **Your app's fonts.** `appearance.fonts` takes the names of fonts your app has registered (with `expo-font`, or bundled in the native projects), one per weight (`regular`, `medium`, `semibold`, `bold`); a weight left out uses the nearest one given. It applies to the native checkout and overrides `fontFamily`.
 
@@ -110,15 +128,15 @@ Colors are hex strings (`#rgb`, `#rrggbb`, `#rrggbbaa`). A color given for one p
 | Option | Default | |
 |---|---|---|
 | `style` | `"native"` | `"web"` shows the hosted page in a web view instead |
-| `merchantLogoUrl` | none | an https address; without it the logo saved with your store, or its initial |
-| `language` | `"automatic"` | the payer can still switch on the page |
+| `merchantLogoUrl` | none | an https address, loaded by the checkout itself (it opens at once); without it, or when it cannot load, the logo saved with your store, or its initial |
+| `language` | `"automatic"` | follows the payment's language, else the device's; the SDK's own words follow the same language |
 | `showsCloseButton` | `true` | the system back button always works on Android; keep it unless you draw your own |
 | `returnUrlScheme` | none | your app's URL scheme, when the payment's `success_url` / `cancel_url` are deep links |
 | `additionalTrustedHosts` | `[]` | extra hosts allowed as a checkout (staging); `rais.app` and loopback are always allowed |
 
 ## Security
 
-See the [iOS](https://github.com/rais-app/rais-ios#security) and [Android](https://github.com/rais-app/rais-android#security) SDKs: the checkout address must be `https://…rais.app` (or a trusted host), the page can talk to the app only from the checkout's own origin, links that lead elsewhere open in the system browser, and the SDK never receives card data.
+See the [iOS](https://github.com/Rais-App/rais-ios#security) and [Android](https://github.com/Rais-App/rais-android#security) SDKs: the checkout address must be `https://…rais.app` (or a trusted host), the page can talk to the app only from the checkout's own origin, links that lead elsewhere open in the system browser, and the SDK never receives card data.
 
 ## License
 
