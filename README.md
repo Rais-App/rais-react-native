@@ -30,6 +30,8 @@ The module wraps the native SDKs, so two native pieces come with it:
 
 - **Android**: the library `app.rais:rais-android:1.2.0` is built from its repository (<https://github.com/Rais-App/rais-android>, tag `1.2.0`): check it out next to your app and add it to your Gradle build with `includeBuild` (see that README), so that the dependency `app.rais:rais-android:1.2.0` of this module resolves to it.
 
+Both pieces are added in your app's `ios` and `android` folders. An Expo app that has none yet (Expo generates them when it builds) gets them with `npx expo prebuild`: make the two changes there and keep the folders, because `npx expo prebuild --clean` writes them again without your changes.
+
 In a bare React Native app, [install Expo modules](https://docs.expo.dev/bare/installing-expo-modules/) first. The SDK has native code: **it does not run in Expo Go**. Make a development build (`npx expo run:ios`, `npx expo run:android`, or EAS Build) after installing it. Without the native module `presentRaisCheckout` resolves with `{ status: "failed", error: { code: "notLinked" } }` instead of crashing.
 
 ## Show the checkout
@@ -54,7 +56,7 @@ async function pay() {
 
 | `result.status` | When | What to do |
 |---|---|---|
-| `"completed"` | the payer paid and saw the receipt. `result.payment.id` is the payment's id, `.reference` the `reference` you gave it (absent when you gave none), `.orderNumber` is on the receipt | ask **your server** for the order's real status |
+| `"completed"` | the payer paid and saw the receipt. `result.payment.id` is the payment's id, `.reference` the `reference` you gave it (absent when you gave none), `.orderNumber` is on the receipt. When the server answered that the payment was paid but its result could not be read afterwards (no network), only `id` is there | ask **your server** for the order's real status |
 | `"cancelled"` | the payer closed the checkout (or went back to your app) without paying | nothing was charged; offer to try again |
 | `"failed"` | `result.error` is `{ code, message, paymentId? }` with a `code` from the table below | show `error.message` |
 
@@ -136,7 +138,7 @@ Colors are hex strings (`#rgb`, `#rrggbb`, `#rrggbbaa`). A color given for one p
 
 ## Security
 
-See the [iOS](https://github.com/Rais-App/rais-ios#security) and [Android](https://github.com/Rais-App/rais-android#security) SDKs: the checkout address must be `https://…rais.app` (or a trusted host), the page can talk to the app only from the checkout's own origin, links that lead elsewhere open in the system browser, and the SDK never receives card data.
+See the [iOS](https://github.com/Rais-App/rais-ios#security) and [Android](https://github.com/Rais-App/rais-android#security) SDKs: the checkout address must be `https://…rais.app` (or a trusted host); card details go from the native fields straight to Raïs over TLS, never through JavaScript and never to your app (the result carries the payment's id, reference and order number only); in the web checkout the page can talk to the app only from the checkout's own origin; links that lead elsewhere open in the system browser.
 
 ## License
 
