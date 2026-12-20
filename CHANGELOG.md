@@ -2,6 +2,10 @@
 
 All notable changes to the Raïs React Native SDK. The SDK follows [semantic versioning](https://semver.org) and requires the iOS SDK 1.2 or a later 1.x (`Rais ~> 1.2`) and the Android SDK 1.2.0 (`app.rais:rais-android:1.2.0`), which draw the checkout. The hosted page of `style: "web"` is Raïs' and improves without an SDK release.
 
+## Unreleased
+
+- Nothing to change in your code, and nothing in the module (it never reads the sheet: it hands the payment to the native SDKs). With the next iOS and Android SDK releases the checkout tells a payer who chose their Raïs balance that it costs less than a card when the merchant passes its processing fees on to the payer (see their changelogs).
+
 ## 1.2.0 (2026-12-09)
 
 - `dismissRaisCheckout()`: closes the open checkout from code, as if the payer had pressed close; the promise of `presentRaisCheckout` then resolves with the outcome so far. A payment being submitted at that moment is answered first: the checkout closes as soon as it has its answer, and the promise resolves with that outcome (`completed` when it was paid). Called right after `presentRaisCheckout`, it closes the checkout as soon as it is on screen. It is the only addition to the API: no result and no error code gained a case, so an app written for 1.1.0 compiles unchanged.
