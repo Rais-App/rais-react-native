@@ -1,6 +1,6 @@
 {
   "name": "@rais-app/react-native",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "The Raïs checkout inside your React Native and Expo app, drawn natively by the iOS and Android SDKs: card fields, saved cards, the Raïs balance, the bank code and the result, with light and dark mode and an appearance you can customize.",
   "main": "build/index.js",
   "types": "build/index.d.ts",

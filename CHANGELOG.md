@@ -1,10 +1,12 @@
 # Changelog
 
-All notable changes to the Raïs React Native SDK. The SDK follows [semantic versioning](https://semver.org) and requires the iOS SDK 1.2 or a later 1.x (`Rais ~> 1.2`) and the Android SDK 1.2.0 (`app.rais:rais-android:1.2.0`), which draw the checkout. The hosted page of `style: "web"` is Raïs' and improves without an SDK release.
+All notable changes to the Raïs React Native SDK. The SDK follows [semantic versioning](https://semver.org) and requires the iOS SDK 1.2 or a later 1.x (`Rais ~> 1.2`) and the Android SDK 1.2.1 (`app.rais:rais-android:1.2.1`), which draw the checkout. The hosted page of `style: "web"` is Raïs' and improves without an SDK release.
 
-## Unreleased
+## 1.2.1 (2026-12-22)
 
-- Nothing to change in your code, and nothing in the module (it never reads the sheet: it hands the payment to the native SDKs). With the next iOS and Android SDK releases the checkout tells a payer who chose their Raïs balance that it costs less than a card when the merchant passes its processing fees on to the payer (see their changelogs).
+- Nothing to change in your code, and nothing in the module (it never reads the sheet: it hands the payment to the native SDKs). With the iOS and Android SDKs 1.2.1 the checkout tells a payer who chose their Raïs balance that it costs less than a card when the merchant passes its processing fees on to the payer (see their changelogs).
+- iOS: take `Rais` 1.2.1 (`~> 1.2` already allows it: `pod update Rais`, or set the Podfile's `:tag` to 1.2.1).
+- Install: `npm ci` works from a fresh clone, as before. Requires the iOS SDK `Rais ~> 1.2` and `app.rais:rais-android:1.2.1`.
 
 ## 1.2.0 (2026-12-09)
 

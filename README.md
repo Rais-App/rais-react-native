@@ -14,10 +14,10 @@ Your **server** creates the payment (`POST /payments` with your secret key) and 
 
 ## Install
 
-The SDK is published as source on GitHub, tag `1.2.0`. The npm package `@rais-app/react-native`, the Maven artifact `app.rais:rais-android` and a CocoaPods Trunk release of `Rais` are not published, so install all three pieces from GitHub:
+The SDK is published as source on GitHub, tag `1.2.1`. The npm package `@rais-app/react-native`, the Maven artifact `app.rais:rais-android` and a CocoaPods Trunk release of `Rais` are not published, so install all three pieces from GitHub:
 
 ```sh
-npm install github:Rais-App/rais-react-native#1.2.0
+npm install github:Rais-App/rais-react-native#1.2.1
 ```
 
 The module wraps the native SDKs, so two native pieces come with it:
@@ -25,10 +25,10 @@ The module wraps the native SDKs, so two native pieces come with it:
 - **iOS**: CocoaPods Trunk no longer takes new releases, so add the iOS SDK to your Podfile from its repository:
 
   ```ruby
-  pod 'Rais', :git => 'https://github.com/Rais-App/rais-ios.git', :tag => '1.2.0'
+  pod 'Rais', :git => 'https://github.com/Rais-App/rais-ios.git', :tag => '1.2.1'
   ```
 
-- **Android**: the library `app.rais:rais-android:1.2.0` is built from its repository (<https://github.com/Rais-App/rais-android>, tag `1.2.0`): check it out next to your app and add it to your Gradle build with `includeBuild` (see that README), so that the dependency `app.rais:rais-android:1.2.0` of this module resolves to it.
+- **Android**: the library `app.rais:rais-android:1.2.1` is built from its repository (<https://github.com/Rais-App/rais-android>, tag `1.2.1`): check it out next to your app and add it to your Gradle build with `includeBuild` (see that README), so that the dependency `app.rais:rais-android:1.2.1` of this module resolves to it.
 
 Both pieces are added in your app's `ios` and `android` folders. An Expo app that has none yet (Expo generates them when it builds) gets them with `npx expo prebuild`: make the two changes there and keep the folders, because `npx expo prebuild --clean` writes them again without your changes.
 
